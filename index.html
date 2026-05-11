@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECHO-RESPONSE // MESH MONITOR</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+/* ECHO-RESPONSE // DESIGN SYSTEM */
+:root {
+    --bg-dark: #070B14;
+    --bg-panel: rgba(11, 18, 33, 0.85);
+    --border-blue: rgba(28, 155, 230, 0.4);
+    --text-primary: #E0E6ED;
+    --text-muted: #8B9BB4;
+    
+    --color-red: #FF3B3B;
+    --color-green: #00E5A0;
+    --color-amber: #FFB300;
+    --color-blue: #1C9BE6;
+    
+    --font-heading: 'Barlow Condensed', sans-serif;
+    --font-data: 'Share Tech Mono', monospace;
+    
+    --glow-blue: 0 0 10px rgba(28, 155, 230, 0.3);
+    --glow-red: 0 0 15px rgba(255, 59, 59, 0.5);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-data);
+    overflow: hidden; /* Prevent body scroll, manage in containers */
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Scanlines Effect */
+.scanlines {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0),
+        rgba(255,255,255,0) 50%,
+        rgba(0,0,0,0.2) 50%,
+        rgba(0,0,0,0.2)
+    );
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+}
+
+/* Background Grid Overlay */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background-image: 
+        linear-gradient(rgba(28, 155, 230, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(28, 155, 230, 0.05) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Typography */
+h1, h2, h3 {
+    font-family: var(--font-heading);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+h2 {
+    font-size: 1.2rem;
+    color: var(--color-blue);
+    border-bottom: 1px solid var(--border-blue);
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Layout */
+.top-bar {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--color-blue);
+    box-shadow: var(--glow-blue);
+    z-index: 100;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--color-blue);
+}
+
+.logo h1 {
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+.nav-tabs {
+    display: flex;
+    gap: 5px;
+}
+
+.nav-btn {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s ease;
+}
+
+.nav-btn:hover {
+    color: var(--color-blue);
+    border-bottom: 1px solid var(--color-blue);
+}
+
+.nav-btn.active {
+    color: #fff;
+    background: rgba(28, 155, 230, 0.1);
+    border: 1px solid var(--border-blue);
+    box-shadow: inset 0 0 10px rgba(28, 155, 230, 0.2);
+}
+
+.live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-red);
+    font-weight: bold;
+    font-size: 1.1rem;
+    font-family: var(--font-heading);
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    background-color: var(--color-red);
+    border-radius: 50%;
+    animation: blink 1s infinite alternate;
+}
+
+@keyframes blink {
+    from { opacity: 1; box-shadow: 0 0 8px var(--color-red); }
+    to { opacity: 0.3; box-shadow: none; }
+}
+
+.event-banner {
+    background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 179, 0, 0.1),
+        rgba(255, 179, 0, 0.1) 10px,
+        rgba(0, 0, 0, 0.3) 10px,
+        rgba(0, 0, 0, 0.3) 20px
+    );
+    border-top: 1px solid var(--color-amber);
+    border-bottom: 1px solid var(--color-amber);
+    padding: 6px 20px;
+    color: var(--color-amber);
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.warning-icon {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.content-area {
+    flex: 1;
+    position: relative;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.page {
+    display: none;
+    height: 100%;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.page.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Reusable Components */
+.panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-blue);
+    box-shadow: inset 0 0 15px rgba(28, 155, 230, 0.05);
+    padding: 20px;
+    border-radius: 4px;
+    backdrop-filter: blur(5px);
+}
+
+.full-height {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Page 1: Overview */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.kpi-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-blue);
+    padding: 15px;
+    border-left: 4px solid var(--color-blue);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.kpi-card.alert {
+    border-left-color: var(--color-red);
+    box-shadow: var(--glow-red);
+}
+
+.kpi-label {
+    font-family: var(--font-heading);
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.kpi-value {
+    font-size: 2rem;
+    color: #fff;
+    margin-top: 5px;
+}
+
+.kpi-value.highlight { color: var(--color-green); }
+.kpi-value.danger { color: var(--color-red); }
+
+.overview-main {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    height: calc(100% - 100px);
+}
+
+.timeline-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.timeline-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+::-webkit-scrollbar-thumb { background: var(--color-blue); border-radius: 3px; }
+
+.log-entry {
+    background: rgba(255,255,255,0.03);
+    border-left: 2px solid var(--text-muted);
+    padding: 10px;
+    font-size: 0.9rem;
+    display: flex;
+    gap: 15px;
+    animation: slideInLeft 0.3s ease-out;
+}
+
+.log-entry.critical { border-left-color: var(--color-red); background: rgba(255, 59, 59, 0.05); }
+.log-entry.success { border-left-color: var(--color-green); }
+.log-entry.warning { border-left-color: var(--color-amber); }
+
+.log-time { color: var(--color-blue); min-width: 80px; }
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.chart-container {
+    flex: 1;
+    position: relative;
+    min-height: 200px;
+}
+
+/* Page 2: Mesh Map */
+.map-container {
+    height: 100%;
+    padding: 0; /* Leaflet needs full width */
+    position: relative;
+}
+
+#leaflet-map {
+    width: 100%;
+    height: 100%;
+    background-color: #0b111e;
+    z-index: 1;
+}
+
+.map-legend {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-blue);
+    padding: 15px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.color-box { width: 12px; height: 12px; display: inline-block; border-radius: 50%; }
+.color-box.online { background: var(--color-green); }
+.color-box.degraded { background: var(--color-amber); }
+.color-box.offline { background: var(--color-red); }
+.color-box.danger-zone { background: rgba(255, 59, 59, 0.3); border: 1px solid var(--color-red); border-radius: 0; }
+.color-box.safe-corridor { background: transparent; border-top: 2px dashed var(--color-green); height: 0; width: 15px; border-radius: 0; }
+.blue-icon { color: var(--color-blue); }
+
+/* Page 3: Node Intel */
+.table-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+}
+
+.filter-btn {
+    background: transparent;
+    border: 1px solid var(--border-blue);
+    color: var(--text-primary);
+    padding: 5px 15px;
+    cursor: pointer;
+    font-family: var(--font-data);
+}
+
+.filter-btn.active, .filter-btn:hover {
+    background: rgba(28, 155, 230, 0.2);
+}
+
+.search-input {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border-blue);
+    color: #fff;
+    padding: 5px 10px;
+    font-family: var(--font-data);
+    width: 200px;
+}
+
+.table-wrapper {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.data-table th {
+    position: sticky;
+    top: 0;
+    background: #0b1221;
+    padding: 12px;
+    color: var(--color-blue);
+    font-family: var(--font-heading);
+    border-bottom: 1px solid var(--border-blue);
+    z-index: 10;
+}
+
+.data-table td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.data-table tbody tr {
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.data-table tbody tr:hover { background: rgba(28, 155, 230, 0.1); }
+.data-table tbody tr.row-critical {
+    background: rgba(255, 59, 59, 0.05);
+    box-shadow: inset 2px 0 0 var(--color-red);
+}
+
+.status-badge {
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.bg-online { background: rgba(0, 229, 160, 0.1); color: var(--color-green); border: 1px solid var(--color-green); }
+.bg-degraded { background: rgba(255, 179, 0, 0.1); color: var(--color-amber); border: 1px solid var(--color-amber); }
+.bg-offline { background: rgba(255, 59, 59, 0.1); color: var(--color-red); border: 1px solid var(--color-red); }
+
+/* Expanded row styling */
+.expanded-row td { padding: 0; border: none; }
+.sparkline-container {
+    background: rgba(0,0,0,0.3);
+    padding: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    height: 100px;
+    display: none;
+}
+.expanded-row .sparkline-container { display: block; }
+
+/* Page 4: Survivor Log */
+.log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+.danger-text { color: var(--color-red); font-weight: bold; }
+
+.cards-container {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding-right: 10px;
+}
+
+.survivor-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 15px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    align-items: center;
+    animation: slideDown 0.4s ease-out;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.survivor-card.priority-high {
+    border-color: var(--color-red);
+    box-shadow: var(--glow-red);
+    background: rgba(255, 59, 59, 0.05);
+}
+
+.survivor-card.priority-medium {
+    border-color: var(--color-amber);
+}
+
+.card-icon {
+    font-size: 2rem;
+    color: var(--color-blue);
+    width: 50px;
+    text-align: center;
+}
+.survivor-card.priority-high .card-icon { color: var(--color-red); }
+
+.card-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.detail-group { display: flex; flex-direction: column; }
+.detail-label { font-size: 0.8rem; color: var(--text-muted); }
+.detail-value { font-size: 1.1rem; }
+
+/* Page 5: Threat Analysis */
+.threat-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    height: 100%;
+}
+
+.canvas-wrapper {
+    height: calc(100% - 40px);
+    width: 100%;
+}
+
+.heatmap-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.heatmap-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    grid-template-rows: repeat(10, 1fr);
+    gap: 2px;
+    aspect-ratio: 1;
+    width: 60%;
+    margin: 0 auto;
+    background: #000;
+    border: 1px solid var(--border-blue);
+    padding: 2px;
+}
+
+.heatmap-cell {
+    background: var(--color-green);
+    opacity: 0.8;
+    transition: background 1s, opacity 1s;
+}
+
+.threat-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    flex: 1;
+}
+
+.bar-chart-container h3 {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    text-align: center;
+}
+
+/* Page 6: System Status */
+#system-status {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.status-top {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.status-indicator i { font-size: 2.5rem; }
+.status-indicator .label { font-family: var(--font-heading); color: var(--text-muted); }
+.status-indicator .state { font-size: 1.5rem; font-weight: bold; }
+
+.status-indicator.ok { border-color: var(--color-green); }
+.status-indicator.ok i, .status-indicator.ok .state { color: var(--color-green); }
+
+.status-indicator.warning { border-color: var(--color-amber); }
+.status-indicator.warning i, .status-indicator.warning .state { color: var(--color-amber); }
+
+.status-middle { flex: 1; min-height: 250px; }
+.gantt-container { height: calc(100% - 40px); position: relative;}
+
+.status-bottom {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 20px;
+    height: 200px;
+}
+
+.fed-stats { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+.fed-stat { display: flex; justify-content: space-between; font-size: 1.1rem; }
+.fed-label { color: var(--text-muted); }
+
+.progress-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: var(--color-blue);
+    box-shadow: 0 0 10px var(--color-blue);
+    transition: width 0.5s;
+}
+
+.sys-log {
+    height: calc(100% - 40px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.85rem;
+}
+
+.sys-log-entry {
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.1);
+    display: flex;
+    gap: 10px;
+}
+.sys-log-entry .time { color: var(--text-muted); }
+
+/* Global Chart Tooltip styling */
+#chartjs-tooltip {
+    background: rgba(0,0,0,0.8);
+    border: 1px solid var(--color-blue);
+    color: white;
+    font-family: var(--font-data);
+}
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+
+    <header class="top-bar">
+        <div class="header-top">
+            <div class="logo">
+                <i class="fa-solid fa-satellite-dish"></i>
+                <h1>ECHO-RESPONSE // MESH MONITOR v2.4</h1>
+            </div>
+            <nav class="nav-tabs">
+                <button class="nav-btn active" data-target="overview">Overview</button>
+                <button class="nav-btn" data-target="mesh-map">Mesh Map</button>
+                <button class="nav-btn" data-target="node-intel">Node Intel</button>
+                <button class="nav-btn" data-target="survivor-log">Survivor Log</button>
+                <button class="nav-btn" data-target="threat-analysis">Threat Analysis</button>
+                <button class="nav-btn" data-target="system-status">System Status</button>
+            </nav>
+            <div class="live-badge">
+                <span class="dot"></span> LIVE SIM
+            </div>
+        </div>
+        <div class="event-banner">
+            <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+            <span class="banner-text">ACTIVE EVENT: MAGNITUDE 6.8 SEISMIC EVENT — DISTRICT 7, KOCHI URBAN ZONE — </span>
+            <span class="timer" id="elapsed-timer">T+00:47:23 ELAPSED</span>
+        </div>
+    </header>
+
+    <main class="content-area">
+        
+        <!-- Page 1: Overview -->
+        <section id="overview" class="page active">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">ACTIVE MESH NODES</div>
+                    <div class="kpi-value" id="kpi-nodes">142/158</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">SURVIVOR SIGNALS</div>
+                    <div class="kpi-value highlight" id="kpi-signals">37</div>
+                </div>
+                <div class="kpi-card alert">
+                    <div class="kpi-label">CRITICAL ZONES</div>
+                    <div class="kpi-value danger">4</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">MESH COVERAGE</div>
+                    <div class="kpi-value">89.2%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">AVG NODE BATTERY</div>
+                    <div class="kpi-value" id="kpi-battery">74%</div>
+                </div>
+            </div>
+
+            <div class="overview-main">
+                <div class="timeline-container panel">
+                    <h2><i class="fa-solid fa-list"></i> LIVE EVENT TIMELINE</h2>
+                    <div class="timeline-feed" id="timeline-feed">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <div class="side-panel">
+                    <div class="chart-container panel">
+                        <h2>NODE HEALTH DISTRIBUTION</h2>
+                        <canvas id="nodeHealthChart"></canvas>
+                    </div>
+                    <div class="chart-container panel">
+                        <h2>SIGNAL TYPES DETECTED</h2>
+                        <canvas id="signalTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 2: Mesh Map -->
+        <section id="mesh-map" class="page">
+            <div class="map-container panel">
+                <div id="leaflet-map"></div>
+                <div class="map-legend">
+                    <div class="legend-item"><span class="color-box online"></span> Online</div>
+                    <div class="legend-item"><span class="color-box degraded"></span> Degraded</div>
+                    <div class="legend-item"><span class="color-box offline"></span> Offline</div>
+                    <div class="legend-item"><span class="color-box danger-zone"></span> Danger Zone</div>
+                    <div class="legend-item"><span class="color-box safe-corridor"></span> Safe Corridor</div>
+                    <div class="legend-item"><i class="fa-solid fa-tent blue-icon"></i> Assembly Point</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 3: Node Intel -->
+        <section id="node-intel" class="page">
+            <div class="panel full-height">
+                <div class="table-controls">
+                    <h2><i class="fa-solid fa-network-wired"></i> NODE DIRECTORY</h2>
+                    <div class="filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="online">Online</button>
+                        <button class="filter-btn" data-filter="degraded">Degraded</button>
+                        <button class="filter-btn" data-filter="offline">Offline</button>
+                        <input type="text" id="node-search" placeholder="Search Node ID..." class="search-input">
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="node-table">
+                        <thead>
+                            <tr>
+                                <th>Node ID</th>
+                                <th>Grid Zone</th>
+                                <th>Status</th>
+                                <th>Battery %</th>
+                                <th>Last Signal</th>
+                                <th>Confidence</th>
+                                <th>Uptime</th>
+                            </tr>
+                        </thead>
+                        <tbody id="node-table-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 4: Survivor Log -->
+        <section id="survivor-log" class="page">
+            <div class="panel full-height">
+                <div class="log-header">
+                    <h2><i class="fa-solid fa-heart-pulse"></i> DETECTED SURVIVOR SIGNALS</h2>
+                    <div class="log-stats" id="survivor-stats">
+                        37 Signals Detected — <span class="danger-text">9 High Priority</span>
+                    </div>
+                </div>
+                <div class="cards-container" id="survivor-cards-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 5: Threat Analysis -->
+        <section id="threat-analysis" class="page">
+            <div class="threat-layout">
+                <div class="panel chart-panel">
+                    <h2>HAZARD INTENSITY TRENDS</h2>
+                    <div class="canvas-wrapper">
+                        <canvas id="threatAreaChart"></canvas>
+                    </div>
+                </div>
+                <div class="panel heatmap-panel">
+                    <h2>ZONE DANGER HEATMAP</h2>
+                    <div class="heatmap-grid" id="heatmap-grid">
+                        <!-- Populated by JS (10x10) -->
+                    </div>
+                    <div class="threat-bars">
+                        <div class="bar-chart-container">
+                            <h3>SMOKE DENSITY TOP ZONES</h3>
+                            <canvas id="smokeBarChart"></canvas>
+                        </div>
+                        <div class="bar-chart-container">
+                            <h3>SEISMIC AFTERSHOCK RISK</h3>
+                            <canvas id="seismicBarChart"></canvas>
+                        </div>
+                        <div class="bar-chart-container">
+                            <h3>STRUCTURAL COMPROMISE</h3>
+                            <canvas id="structBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 6: System Status -->
+        <section id="system-status" class="page">
+            <div class="status-top">
+                <div class="status-indicator panel ok">
+                    <i class="fa-solid fa-diagram-project"></i>
+                    <div>
+                        <div class="label">MESH BACKBONE</div>
+                        <div class="state">OPERATIONAL</div>
+                    </div>
+                </div>
+                <div class="status-indicator panel warning">
+                    <i class="fa-solid fa-satellite"></i>
+                    <div>
+                        <div class="label">SATELLITE NTN BACKHAUL</div>
+                        <div class="state">ACTIVE (2/3 LINKS)</div>
+                    </div>
+                </div>
+                <div class="status-indicator panel ok">
+                    <i class="fa-solid fa-microchip"></i>
+                    <div>
+                        <div class="label">EDGE AI PROCESSING</div>
+                        <div class="state">RUNNING</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="status-middle panel">
+                <h2>SUBSYSTEM UPTIME (LAST 1HR)</h2>
+                <div class="gantt-container" id="gantt-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="status-bottom">
+                <div class="panel federated-panel">
+                    <h2>FEDERATED LEARNING STATUS</h2>
+                    <div class="fed-stats">
+                        <div class="fed-stat">
+                            <span class="fed-label">NODES SYNCED:</span>
+                            <span class="fed-value">118/142</span>
+                        </div>
+                        <div class="fed-stat">
+                            <span class="fed-label">LAST SYNC:</span>
+                            <span class="fed-value" id="last-sync-time">Just now</span>
+                        </div>
+                        <div class="fed-stat">
+                            <span class="fed-label">MODEL VER:</span>
+                            <span class="fed-value">RES-AI-v4.2.1</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 83%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel sys-log-panel">
+                    <h2>SYSTEM EVENTS</h2>
+                    <div class="sys-log" id="sys-log">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+// --- CONFIGURATION & STATE ---
+const CONFIG = {
+    totalNodes: 158,
+    kochiCenter: [9.9312, 76.2673],
+    updateInterval: 2000, // ms for quick visual updates
+};
+
+const STATE = {
+    elapsedTimeSeconds: 47 * 60 + 23, // Start at T+00:47:23
+    nodes: [],
+    survivorSignals: [],
+    timelineLogs: [],
+    stats: {
+        online: 0,
+        degraded: 0,
+        offline: 0,
+        signals: 37,
+        highPriority: 9
+    }
+};
+
+// Colors for JS charts/map
+const COLORS = {
+    red: '#FF3B3B',
+    green: '#00E5A0',
+    amber: '#FFB300',
+    blue: '#1C9BE6',
+    darkPanel: 'rgba(11, 18, 33, 0.85)'
+};
+
+// --- UTILS ---
+const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const randomFloat = (min, max) => (Math.random() * (max - min) + min).toFixed(2);
+const randomChoice = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const formatTime = (totalSeconds) => {
+    const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+    const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+    const s = (totalSeconds % 60).toString().padStart(2, '0');
+    return `T+${h}:${m}:${s} ELAPSED`;
+};
+const getTimestamp = () => {
+    const now = new Date();
+    return `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+};
+
+// --- DATA GENERATION ---
+function generateNodes() {
+    const statuses = ['online', 'online', 'online', 'online', 'degraded', 'offline'];
+    const types = ['Acoustic', 'Thermal', 'RF Probe', 'Ultrasonic', 'None'];
+    
+    for (let i = 1; i <= CONFIG.totalNodes; i++) {
+        const status = randomChoice(statuses);
+        const hasSignal = status !== 'offline' && Math.random() > 0.5;
+        
+        STATE.nodes.push({
+            id: `N-${i.toString().padStart(3, '0')}`,
+            status: status,
+            battery: status === 'offline' ? 0 : randomInt(15, 100),
+            lat: CONFIG.kochiCenter[0] + (Math.random() - 0.5) * 0.15,
+            lng: CONFIG.kochiCenter[1] + (Math.random() - 0.5) * 0.15,
+            zone: `Grid ${randomChoice(['A','B','C','D','E','F'])}${randomInt(1, 9)}`,
+            lastSignalType: hasSignal ? randomChoice(types.filter(t=>t!=='None')) : 'None',
+            confidence: hasSignal ? randomInt(40, 98) : 0,
+            uptime: status === 'offline' ? '0h 0m' : `${randomInt(2, 47)}h ${randomInt(0, 59)}m`,
+            history: Array.from({length: 10}, () => randomInt(20, 100)) // for sparkline
+        });
+    }
+    updateStats();
+}
+
+function updateStats() {
+    STATE.stats.online = STATE.nodes.filter(n => n.status === 'online').length;
+    STATE.stats.degraded = STATE.nodes.filter(n => n.status === 'degraded').length;
+    STATE.stats.offline = STATE.nodes.filter(n => n.status === 'offline').length;
+}
+
+function generateInitialSignals() {
+    for(let i=0; i<STATE.stats.signals; i++) {
+        createNewSignal(false);
+    }
+    STATE.survivorSignals.sort((a,b) => b.confidence - a.confidence);
+}
+
+function createNewSignal(addToUI = true) {
+    const methods = ['Acoustic', 'Thermal', 'RF Probe', 'Ultrasonic'];
+    const conf = randomInt(50, 99);
+    const isHigh = conf > 85;
+    
+    const sig = {
+        id: `SIG-${randomInt(1000,9999)}`,
+        time: getTimestamp(),
+        node: `N-${randomInt(1, CONFIG.totalNodes).toString().padStart(3, '0')}`,
+        method: randomChoice(methods),
+        confidence: conf,
+        coords: `9.${randomInt(9000,9500)}, 76.${randomInt(2000,2900)}`,
+        priority: isHigh ? 'High' : (conf > 70 ? 'Medium' : 'Unconfirmed')
+    };
+    
+    STATE.survivorSignals.push(sig);
+    if(isHigh && addToUI) STATE.stats.highPriority++;
+    if(addToUI) {
+        STATE.stats.signals++;
+        STATE.survivorSignals.sort((a,b) => b.confidence - a.confidence);
+        renderSurvivorLog(); // Re-render to keep sorted
+        
+        // Add timeline event
+        addTimelineEvent(`New survivor signal detected by ${sig.node} (${sig.method}) - Conf: ${sig.confidence}%`, isHigh ? 'critical' : 'success');
+    }
+}
+
+// --- DOM UPDATES ---
+
+function updateTopTimer() {
+    STATE.elapsedTimeSeconds++;
+    document.getElementById('elapsed-timer').textContent = formatTime(STATE.elapsedTimeSeconds);
+}
+
+function updateOverviewKPIs() {
+    document.getElementById('kpi-nodes').textContent = `${STATE.stats.online + STATE.stats.degraded}/${CONFIG.totalNodes}`;
+    document.getElementById('kpi-signals').textContent = STATE.stats.signals;
+    
+    let totalBat = 0;
+    let activeCount = 0;
+    STATE.nodes.forEach(n => {
+        if(n.status !== 'offline') { totalBat += n.battery; activeCount++; }
+    });
+    document.getElementById('kpi-battery').textContent = Math.round(totalBat/activeCount) + '%';
+}
+
+function addTimelineEvent(msg, type = 'normal') {
+    const feed = document.getElementById('timeline-feed');
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${type}`;
+    entry.innerHTML = `<span class="log-time">[${getTimestamp()}]</span> <span class="log-msg">${msg}</span>`;
+    
+    feed.prepend(entry);
+    if(feed.children.length > 50) feed.removeChild(feed.lastChild);
+}
+
+// --- CHARTS (Chart.js) ---
+let healthChart, signalChart, threatChart, smokeChart, seismicChart, structChart;
+
+Chart.defaults.color = COLORS.textMuted;
+Chart.defaults.font.family = "'Share Tech Mono', monospace";
+
+function initCharts() {
+    // 1. Node Health Donut
+    const ctxHealth = document.getElementById('nodeHealthChart').getContext('2d');
+    healthChart = new Chart(ctxHealth, {
+        type: 'doughnut',
+        data: {
+            labels: ['Online', 'Degraded', 'Offline'],
+            datasets: [{
+                data: [STATE.stats.online, STATE.stats.degraded, STATE.stats.offline],
+                backgroundColor: [COLORS.green, COLORS.amber, COLORS.red],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '70%' }
+    });
+
+    // 2. Signal Types Bar
+    const ctxSignal = document.getElementById('signalTypeChart').getContext('2d');
+    signalChart = new Chart(ctxSignal, {
+        type: 'bar',
+        data: {
+            labels: ['Acoustic', 'Thermal', 'RF Probe', 'Ultra'],
+            datasets: [{
+                label: 'Detections',
+                data: [randomInt(10,30), randomInt(5,20), randomInt(2,15), randomInt(1,10)],
+                backgroundColor: COLORS.blue
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    // 3. Threat Area Chart
+    const ctxThreat = document.getElementById('threatAreaChart').getContext('2d');
+    const labels = Array.from({length: 20}, (_, i) => `T-${20-i}m`);
+    threatChart = new Chart(ctxThreat, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Smoke', data: labels.map(()=>randomInt(20,60)), borderColor: COLORS.amber, backgroundColor: 'rgba(255,179,0,0.1)', fill: true, tension: 0.4 },
+                { label: 'Seismic', data: labels.map(()=>randomInt(10,90)), borderColor: COLORS.red, backgroundColor: 'rgba(255,59,59,0.1)', fill: true, tension: 0.4 },
+                { label: 'Structural', data: labels.map(()=>randomInt(40,80)), borderColor: COLORS.blue, backgroundColor: 'rgba(28,155,230,0.1)', fill: true, tension: 0.4 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, elements: { point: { radius: 0 } }, scales: { y: { max: 100 } } }
+    });
+
+    // 4. Bar Charts for Threats
+    const createMiniBar = (id, color, data) => {
+        return new Chart(document.getElementById(id).getContext('2d'), {
+            type: 'bar',
+            data: { labels: ['A4', 'B7', 'C1', 'D9', 'E2'], datasets: [{ data: data, backgroundColor: color }] },
+            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+        });
+    };
+    smokeChart = createMiniBar('smokeBarChart', COLORS.amber, [90, 85, 70, 65, 50]);
+    seismicChart = createMiniBar('seismicBarChart', COLORS.red, [95, 88, 82, 75, 60]);
+    structChart = createMiniBar('structBarChart', COLORS.blue, [85, 80, 75, 60, 55]);
+}
+
+function updateChartsSim() {
+    // Update donut
+    healthChart.data.datasets[0].data = [STATE.stats.online, STATE.stats.degraded, STATE.stats.offline];
+    healthChart.update();
+
+    // Shift area chart
+    threatChart.data.datasets.forEach(ds => {
+        ds.data.shift();
+        ds.data.push(ds.data[ds.data.length-1] + randomInt(-10, 10));
+        // clamp
+        ds.data[ds.data.length-1] = Math.max(0, Math.min(100, ds.data[ds.data.length-1]));
+    });
+    threatChart.update();
+}
+
+// --- LEAFLET MAP ---
+let map;
+let markers = [];
+
+function initMap() {
+    map = L.map('leaflet-map', {
+        zoomControl: false,
+        attributionControl: false
+    }).setView(CONFIG.kochiCenter, 13);
+
+    // Dark theme map tiles (CartoDB Dark Matter)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19
+    }).addTo(map);
+
+    // Danger Zone Polygon
+    L.polygon([
+        [9.94, 76.25], [9.95, 76.28], [9.92, 76.29], [9.91, 76.26]
+    ], { color: COLORS.red, fillColor: COLORS.red, fillOpacity: 0.1, weight: 1 }).addTo(map);
+
+    // Safe Corridor Polyline
+    L.polyline([
+        [9.90, 76.24], [9.92, 76.25], [9.94, 76.24], [9.96, 76.25]
+    ], { color: COLORS.green, dashArray: '5, 10', weight: 2 }).addTo(map);
+
+    // Render Markers
+    STATE.nodes.forEach(node => {
+        let color = node.status === 'online' ? COLORS.green : (node.status === 'degraded' ? COLORS.amber : COLORS.red);
+        let marker = L.circleMarker([node.lat, node.lng], {
+            radius: 4,
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.8,
+            weight: 1
+        }).addTo(map);
+
+        marker.bindPopup(`
+            <div style="font-family:'Share Tech Mono'; background:#070B14; color:#fff; padding:5px;">
+                <strong style="color:${COLORS.blue}">${node.id}</strong><br>
+                Status: <span style="color:${color}">${node.status.toUpperCase()}</span><br>
+                Battery: ${node.battery}%<br>
+                Last Signal: ${node.lastSignalType}<br>
+                Grid: ${node.zone}
+            </div>
+        `);
+        markers.push(marker);
+    });
+}
+
+// --- NODE INTEL TABLE ---
+function renderNodeTable(filter = 'all', search = '') {
+    const tbody = document.getElementById('node-table-body');
+    tbody.innerHTML = '';
+    
+    let filteredNodes = STATE.nodes.filter(n => {
+        if (filter !== 'all' && n.status !== filter) return false;
+        if (search && !n.id.toLowerCase().includes(search.toLowerCase())) return false;
+        return true;
+    });
+
+    filteredNodes.forEach(node => {
+        const tr = document.createElement('tr');
+        if (node.status === 'offline') tr.className = 'row-critical';
+        
+        tr.innerHTML = `
+            <td><strong>${node.id}</strong></td>
+            <td>${node.zone}</td>
+            <td><span class="status-badge bg-${node.status}">${node.status}</span></td>
+            <td>${node.battery}%</td>
+            <td>${node.lastSignalType}</td>
+            <td>${node.confidence > 0 ? node.confidence+'%' : '-'}</td>
+            <td>${node.uptime}</td>
+        `;
+        
+        tr.addEventListener('click', () => {
+            tr.classList.toggle('expanded-row');
+            if(!tr.nextElementSibling || !tr.nextElementSibling.classList.contains('sparkline-row')) {
+                const sparkRow = document.createElement('tr');
+                sparkRow.className = 'sparkline-row';
+                sparkRow.innerHTML = `<td colspan="7">
+                    <div class="sparkline-container">
+                        <canvas id="spark-${node.id}"></canvas>
+                    </div>
+                </td>`;
+                tr.after(sparkRow);
+                
+                // Draw tiny chart
+                const ctx = document.getElementById(`spark-${node.id}`).getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: node.history.map((_,i)=>i), datasets: [{ data: node.history, borderColor: COLORS.blue, tension: 0.3, borderWidth: 2, pointRadius: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false, min:0, max:100}} }
+                });
+            } else {
+                tr.nextElementSibling.remove();
+            }
+        });
+        
+        tbody.appendChild(tr);
+    });
+}
+
+// --- SURVIVOR LOG ---
+function renderSurvivorLog() {
+    const container = document.getElementById('survivor-cards-container');
+    container.innerHTML = '';
+    
+    document.getElementById('survivor-stats').innerHTML = `${STATE.stats.signals} Signals Detected — <span class="danger-text">${STATE.stats.highPriority} High Priority</span>`;
+
+    STATE.survivorSignals.forEach(sig => {
+        const card = document.createElement('div');
+        card.className = `survivor-card priority-${sig.priority.toLowerCase()}`;
+        
+        let icon = 'fa-wave-square';
+        if(sig.method === 'Thermal') icon = 'fa-temperature-high';
+        if(sig.method === 'Acoustic') icon = 'fa-volume-high';
+
+        card.innerHTML = `
+            <div class="card-icon"><i class="fa-solid ${icon}"></i></div>
+            <div class="card-details">
+                <div class="detail-group"><span class="detail-label">SIGNAL ID</span><span class="detail-value" style="color:${COLORS.blue}">${sig.id}</span></div>
+                <div class="detail-group"><span class="detail-label">DETECTION TIME</span><span class="detail-value">${sig.time}</span></div>
+                <div class="detail-group"><span class="detail-label">NODE / GRID</span><span class="detail-value">${sig.node} / ${sig.coords}</span></div>
+                <div class="detail-group"><span class="detail-label">METHOD / CONFIDENCE</span><span class="detail-value">${sig.method} — ${sig.confidence}%</span></div>
+            </div>
+            <div class="card-status">
+                <span class="status-badge" style="border:1px solid ${sig.priority === 'High' ? COLORS.red : COLORS.amber}; color:${sig.priority === 'High' ? COLORS.red : COLORS.amber}">${sig.priority.toUpperCase()}</span>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// --- THREAT HEATMAP ---
+function renderHeatmap() {
+    const grid = document.getElementById('heatmap-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<100; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'heatmap-cell';
+        
+        // Random danger level
+        const r = Math.random();
+        if(r > 0.9) cell.style.background = COLORS.red;
+        else if(r > 0.7) cell.style.background = '#FF6B00'; // Orange
+        else if(r > 0.4) cell.style.background = COLORS.amber;
+        
+        grid.appendChild(cell);
+    }
+}
+function animateHeatmap() {
+    const cells = document.querySelectorAll('.heatmap-cell');
+    if(!cells.length) return;
+    const idx = randomInt(0, 99);
+    const r = Math.random();
+    cells[idx].style.background = r > 0.8 ? COLORS.red : (r > 0.5 ? COLORS.amber : COLORS.green);
+}
+
+// --- SYSTEM LOGS ---
+function addSystemLog(msg) {
+    const log = document.getElementById('sys-log');
+    log.innerHTML = `<div class="sys-log-entry"><span class="time">[${getTimestamp()}]</span> <span>${msg}</span></div>` + log.innerHTML;
+    if(log.children.length > 30) log.removeChild(log.lastChild);
+}
+
+// --- GANTT CHART (Faked with Chart.js Horizontal Bar) ---
+function renderGantt() {
+    const ctx = document.getElementById('gantt-container');
+    ctx.innerHTML = '<canvas id="ganttChart"></canvas>';
+    const c = document.getElementById('ganttChart').getContext('2d');
+    
+    new Chart(c, {
+        type: 'bar',
+        data: {
+            labels: ['Mesh Backbone', 'Satellite Link 1', 'Satellite Link 2', 'Satellite Link 3', 'Edge AI'],
+            datasets: [
+                { label: 'Uptime', data: [[0, 60], [0, 60], [10, 60], [0, 45], [0, 60]], backgroundColor: COLORS.green },
+                { label: 'Outage', data: [[0,0], [0,0], [0, 10], [45, 60], [0,0]], backgroundColor: COLORS.red }
+            ]
+        },
+        options: { 
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y', 
+            plugins: { legend: { display: false } },
+            scales: { x: { min: 0, max: 60, title: {display:true, text: 'Minutes Ago (0 = Now)', color:COLORS.textMuted} }, y: { stacked: true } }
+        }
+    });
+}
+
+// --- INITIALIZATION & SIMULATION LOOP ---
+function init() {
+    generateNodes();
+    generateInitialSignals();
+    initCharts();
+    renderNodeTable();
+    renderSurvivorLog();
+    renderHeatmap();
+    renderGantt();
+    
+    addTimelineEvent('SYSTEM INITIALIZED. Awaiting telemetry...', 'normal');
+    addTimelineEvent('Connection established with 142 nodes.', 'success');
+    addSystemLog('Federated learning model RES-AI-v4.2.1 pushed to edge.');
+
+    // Navigation logic
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            
+            e.target.classList.add('active');
+            const targetId = e.target.getAttribute('data-target');
+            document.getElementById(targetId).classList.add('active');
+
+            if(targetId === 'mesh-map' && !map) {
+                setTimeout(initMap, 100); // init after div is visible
+            }
+        });
+    });
+
+    // Table Filters
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            renderNodeTable(e.target.getAttribute('data-filter'), document.getElementById('node-search').value);
+        });
+    });
+    document.getElementById('node-search').addEventListener('input', (e) => {
+        renderNodeTable(document.querySelector('.filter-btn.active').getAttribute('data-filter'), e.target.value);
+    });
+
+    // Simulation Loop
+    setInterval(() => {
+        updateTopTimer();
+        document.getElementById('last-sync-time').textContent = getTimestamp();
+    }, 1000);
+
+    setInterval(() => {
+        // Random node drops or comes back
+        if(Math.random() > 0.7) {
+            const node = randomChoice(STATE.nodes);
+            const oldStatus = node.status;
+            node.status = randomChoice(['online', 'degraded', 'offline']);
+            if(oldStatus !== node.status) {
+                updateStats();
+                updateOverviewKPIs();
+                updateChartsSim();
+                addTimelineEvent(`Node ${node.id} status changed: ${oldStatus.toUpperCase()} -> ${node.status.toUpperCase()}`, node.status === 'offline' ? 'critical' : 'warning');
+                addSystemLog(`Heartbeat monitor: ${node.id} is now ${node.status}`);
+            }
+        }
+
+        // Random new signal
+        if(Math.random() > 0.8) {
+            createNewSignal();
+        }
+
+        animateHeatmap();
+
+    }, CONFIG.updateInterval);
+}
+
+window.onload = init;
+    </script>
+</body>
+</html>
