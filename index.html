@@ -2528,23 +2528,27 @@ function setNodeOffline(nodeNum) {
 }
 
 function connectToHardware() {
-    const wsHost = window.location.hostname || 'localhost';
-    const ws = new WebSocket(`ws://${wsHost}:3001`);
-    
-    ws.onopen = () => {
-        console.log('Connected to hardware bridge');
-        // Stop simulation
-        if(window._hwSimInterval) { clearInterval(window._hwSimInterval); window._hwSimInterval = null; }
-        hwLiveMode = true;
-    };
-    
     // Auto-enable simulation if on GitHub Pages or Vercel (where local bridge is blocked)
-    if ((window.location.hostname.includes('github.io') || window.location.hostname.includes('vercel.app')) && !window._hwSimInterval && !hwLiveMode) {
+    if (window.location.hostname.includes('github.io') || window.location.hostname.includes('vercel.app')) {
         console.log('Running on Cloud Host — Enabling Simulation Fallback');
-        window._hwSimInterval = setInterval(updateHWSensors, 1500);
+        if (!window._hwSimInterval) {
+            window._hwSimInterval = setInterval(updateHWSensors, 1500);
+        }
+        return; // Prevent WebSocket connection attempt which causes Mixed Content errors on HTTPS
     }
-    
-    ws.onmessage = (event) => {
+
+    const wsHost = window.location.hostname || 'localhost';
+    try {
+        const ws = new WebSocket(`ws://${wsHost}:3001`);
+        
+        ws.onopen = () => {
+            console.log('Connected to hardware bridge');
+            // Stop simulation
+            if(window._hwSimInterval) { clearInterval(window._hwSimInterval); window._hwSimInterval = null; }
+            hwLiveMode = true;
+        };
+        
+        ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);
         
         if (msg.type === 'node1') {
@@ -2612,6 +2616,12 @@ function connectToHardware() {
         }
         setTimeout(connectToHardware, 3000);
     };
+    } catch (e) {
+        console.warn('Hardware bridge connection failed or blocked:', e);
+        if (!window._hwSimInterval) {
+            window._hwSimInterval = setInterval(updateHWSensors, 1500);
+        }
+    }
 }
 
 // Check for stale data every 3 seconds
