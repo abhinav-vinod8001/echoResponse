@@ -1542,7 +1542,7 @@ h2 {
                         <div>
                             <div class="hw-label">NODE 1 — SURVIVOR DETECTION</div>
                             <div class="hw-id">ESP32 DevKit V1 • PIR + Ultrasonic + IMU</div>
-                            <span class="hw-conn-badge connected" id="n1-badge"><span class="hw-dot"></span> ONLINE</span>
+                            <span class="hw-conn-badge offline" id="n1-badge"><span class="hw-dot" style="background:#FF4757"></span> OFFLINE</span>
                         </div>
                     </div>
                     <h3 class="hw-section-title">HARDWARE COMPONENTS</h3>
@@ -1554,10 +1554,10 @@ h2 {
                     </div>
                     <h3 class="hw-section-title">LIVE SENSOR READINGS</h3>
                     <div class="hw-sensors-grid" id="n1-sensors">
-                        <div class="hw-sensor-card" id="n1-pir"><div class="sensor-name">PIR Motion</div><div class="sensor-val" id="n1-pir-val">IDLE</div><div class="sensor-delta stable" id="n1-pir-delta"><i class="fa-solid fa-minus"></i> No motion</div></div>
-                        <div class="hw-sensor-card" id="n1-dist"><div class="sensor-name">Ultrasonic Dist</div><div class="sensor-val" id="n1-dist-val">48.3<span class="sensor-unit">cm</span></div><div class="sensor-delta stable" id="n1-dist-delta"><i class="fa-solid fa-minus"></i> 0.0</div></div>
-                        <div class="hw-sensor-card" id="n1-accel"><div class="sensor-name">Accel (X/Y/Z)</div><div class="sensor-val" id="n1-accel-val" style="font-size:1.1rem;">0.02 / 0.01 / 9.81</div><div class="sensor-delta stable" id="n1-accel-delta"><i class="fa-solid fa-minus"></i> Stable</div></div>
-                        <div class="hw-sensor-card" id="n1-led"><div class="sensor-name">LED Status</div><div class="sensor-val" id="n1-led-val" style="color:#00E5A0;">ON</div><div class="sensor-delta stable"><i class="fa-solid fa-lightbulb"></i> Normal</div></div>
+                        <div class="hw-sensor-card" id="n1-pir"><div class="sensor-name">PIR Motion</div><div class="sensor-val" id="n1-pir-val" style="color:#555">---</div><div class="sensor-delta stable" id="n1-pir-delta"><i class="fa-solid fa-minus"></i> No motion</div></div>
+                        <div class="hw-sensor-card" id="n1-dist"><div class="sensor-name">Ultrasonic Dist</div><div class="sensor-val" id="n1-dist-val" style="color:#555">---</div><div class="sensor-delta stable" id="n1-dist-delta"><i class="fa-solid fa-minus"></i> 0.0</div></div>
+                        <div class="hw-sensor-card" id="n1-accel"><div class="sensor-name">Accel (X/Y/Z)</div><div class="sensor-val" id="n1-accel-val" style="font-size:1.1rem;color:#555;">---</div><div class="sensor-delta stable" id="n1-accel-delta"><i class="fa-solid fa-minus"></i> Stable</div></div>
+                        <div class="hw-sensor-card" id="n1-led"><div class="sensor-name">LED Status</div><div class="sensor-val" id="n1-led-val" style="color:#555;">---</div><div class="sensor-delta stable"><i class="fa-solid fa-lightbulb"></i> Normal</div></div>
                     </div>
                     <div class="hw-chart-box">
                         <h3>NODE 1 — DISTANCE & MOTION HISTORY (60s)</h3>
@@ -1571,7 +1571,7 @@ h2 {
                         <div>
                             <div class="hw-label">NODE 2 — HAZARD MONITOR + GATEWAY</div>
                             <div class="hw-id">ESP32 DevKit V1 • Gas + Temp + Flame + IMU</div>
-                            <span class="hw-conn-badge connected" id="n2-badge"><span class="hw-dot"></span> ONLINE</span>
+                            <span class="hw-conn-badge offline" id="n2-badge"><span class="hw-dot" style="background:#FF4757"></span> OFFLINE</span>
                         </div>
                     </div>
                     <h3 class="hw-section-title">HARDWARE COMPONENTS</h3>
@@ -1584,12 +1584,12 @@ h2 {
                     </div>
                     <h3 class="hw-section-title">LIVE SENSOR READINGS</h3>
                     <div class="hw-sensors-grid" id="n2-sensors">
-                        <div class="hw-sensor-card" id="n2-gas"><div class="sensor-name">MQ-2 Gas/Smoke</div><div class="sensor-val" id="n2-gas-val">185<span class="sensor-unit">ppm</span></div><div class="sensor-delta stable" id="n2-gas-delta"><i class="fa-solid fa-minus"></i> 0.0</div></div>
-                        <div class="hw-sensor-card" id="n2-temp"><div class="sensor-name">Temperature</div><div class="sensor-val" id="n2-temp-val">31.2<span class="sensor-unit">°C</span></div><div class="sensor-delta up" id="n2-temp-delta"><i class="fa-solid fa-arrow-up"></i> +0.2</div></div>
-                        <div class="hw-sensor-card" id="n2-hum"><div class="sensor-name">Humidity</div><div class="sensor-val" id="n2-hum-val">72<span class="sensor-unit">%</span></div><div class="sensor-delta down" id="n2-hum-delta"><i class="fa-solid fa-arrow-down"></i> -0.8</div></div>
-                        <div class="hw-sensor-card" id="n2-flame"><div class="sensor-name">Flame Detected</div><div class="sensor-val" id="n2-flame-val" style="color:#00E5A0;">NO</div><div class="sensor-delta stable" id="n2-flame-delta"><i class="fa-solid fa-fire"></i> Clear</div></div>
-                        <div class="hw-sensor-card" id="n2-accel"><div class="sensor-name">Accel (X/Y/Z)</div><div class="sensor-val" id="n2-accel-val" style="font-size:1.1rem;">0.03 / -0.01 / 9.79</div><div class="sensor-delta stable" id="n2-accel-delta"><i class="fa-solid fa-minus"></i> Stable</div></div>
-                        <div class="hw-sensor-card" id="n2-led"><div class="sensor-name">Alert LED</div><div class="sensor-val" id="n2-led-val" style="color:#FF3B3B;">OFF</div><div class="sensor-delta stable"><i class="fa-solid fa-lightbulb"></i> Standby</div></div>
+                        <div class="hw-sensor-card" id="n2-gas"><div class="sensor-name">MQ-2 Gas/Smoke</div><div class="sensor-val" id="n2-gas-val" style="color:#555">---</div><div class="sensor-delta stable" id="n2-gas-delta"><i class="fa-solid fa-minus"></i> 0.0</div></div>
+                        <div class="hw-sensor-card" id="n2-temp"><div class="sensor-name">Temperature</div><div class="sensor-val" id="n2-temp-val" style="color:#555">---</div><div class="sensor-delta up" id="n2-temp-delta"><i class="fa-solid fa-arrow-up"></i> +0.2</div></div>
+                        <div class="hw-sensor-card" id="n2-hum"><div class="sensor-name">Humidity</div><div class="sensor-val" id="n2-hum-val" style="color:#555">---</div><div class="sensor-delta down" id="n2-hum-delta"><i class="fa-solid fa-arrow-down"></i> -0.8</div></div>
+                        <div class="hw-sensor-card" id="n2-flame"><div class="sensor-name">Flame Detected</div><div class="sensor-val" id="n2-flame-val" style="color:#555">---</div><div class="sensor-delta stable" id="n2-flame-delta"><i class="fa-solid fa-fire"></i> Clear</div></div>
+                        <div class="hw-sensor-card" id="n2-accel"><div class="sensor-name">Accel (X/Y/Z)</div><div class="sensor-val" id="n2-accel-val" style="font-size:1.1rem;color:#555;">---</div><div class="sensor-delta stable" id="n2-accel-delta"><i class="fa-solid fa-minus"></i> Stable</div></div>
+                        <div class="hw-sensor-card" id="n2-led"><div class="sensor-name">Alert LED</div><div class="sensor-val" id="n2-led-val" style="color:#555;">---</div><div class="sensor-delta stable"><i class="fa-solid fa-lightbulb"></i> Standby</div></div>
                     </div>
                     <div class="hw-chart-box">
                         <h3>NODE 2 — GAS & TEMPERATURE HISTORY (60s)</h3>
