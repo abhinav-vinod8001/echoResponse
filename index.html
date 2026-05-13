@@ -1542,7 +1542,7 @@ h2 {
                         <div>
                             <div class="hw-label">NODE 1 — SURVIVOR DETECTION</div>
                             <div class="hw-id">ESP32 DevKit V1 • PIR + Ultrasonic + IMU</div>
-                            <span class="hw-conn-badge connected"><span class="hw-dot"></span> Connected</span>
+                            <span class="hw-conn-badge connected" id="n1-badge"><span class="hw-dot"></span> LIVE HARDWARE</span>
                         </div>
                     </div>
                     <h3 class="hw-section-title">HARDWARE COMPONENTS</h3>
@@ -1571,7 +1571,7 @@ h2 {
                         <div>
                             <div class="hw-label">NODE 2 — HAZARD MONITOR + GATEWAY</div>
                             <div class="hw-id">ESP32 DevKit V1 • Gas + Temp + Flame + IMU</div>
-                            <span class="hw-conn-badge connected"><span class="hw-dot"></span> Connected</span>
+                            <span class="hw-conn-badge connected" id="n2-badge"><span class="hw-dot"></span> LIVE HARDWARE</span>
                         </div>
                     </div>
                     <h3 class="hw-section-title">HARDWARE COMPONENTS</h3>
@@ -2516,8 +2516,11 @@ function setNodeOffline(nodeNum) {
     if(window._hwSimInterval) { clearInterval(window._hwSimInterval); window._hwSimInterval = null; }
     
     const prefix = nodeNum === 1 ? 'n1' : 'n2';
-    const badge = document.querySelectorAll('.hw-conn-badge')[nodeNum - 1];
-    if(badge) badge.innerHTML = '<span class="hw-dot" style="background:#FF4757"></span> OFFLINE';
+    const badge = document.getElementById(`${prefix}-badge`);
+    if(badge) {
+        badge.className = 'hw-conn-badge offline';
+        badge.innerHTML = '<span class="hw-dot" style="background:#FF4757"></span> OFFLINE';
+    }
     // Grey out all sensor values
     document.querySelectorAll(`#${prefix}-sensors .sensor-val`).forEach(el => {
         el.style.color = '#555'; el.textContent = '---';
@@ -2539,8 +2542,11 @@ function connectToHardware() {
         
         if (msg.type === 'node1') {
             lastHWData.node1 = Date.now();
-            const badge = document.querySelectorAll('.hw-conn-badge')[0];
-            if(badge) badge.innerHTML = '<span class="hw-dot"></span> LIVE HARDWARE';
+            const badge = document.getElementById('n1-badge');
+            if(badge) {
+                badge.className = 'hw-conn-badge connected';
+                badge.innerHTML = '<span class="hw-dot"></span> ONLINE';
+            }
             const d = msg.data;
             const pirVal = document.getElementById('n1-pir-val');
             if(pirVal) { pirVal.textContent = d.pir ? 'MOTION!' : 'IDLE'; pirVal.style.color = d.pir ? '#FF4757' : '#00E5A0'; }
@@ -2559,8 +2565,11 @@ function connectToHardware() {
         
         if (msg.type === 'node2') {
             lastHWData.node2 = Date.now();
-            const badge = document.querySelectorAll('.hw-conn-badge')[1];
-            if(badge) badge.innerHTML = '<span class="hw-dot"></span> LIVE HARDWARE';
+            const badge = document.getElementById('n2-badge');
+            if(badge) {
+                badge.className = 'hw-conn-badge connected';
+                badge.innerHTML = '<span class="hw-dot"></span> ONLINE';
+            }
             const d = msg.data;
             const gasHigh = d.gas > 400;
             updateSensorCard('n2-gas', Math.round(d.gas), 'ppm', '', gasHigh ? 'up' : 'stable');
