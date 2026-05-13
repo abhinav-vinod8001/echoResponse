@@ -2538,9 +2538,9 @@ function connectToHardware() {
         hwLiveMode = true;
     };
     
-    // Auto-enable simulation if on GitHub Pages (where local bridge is blocked)
-    if (window.location.hostname.includes('github.io') && !window._hwSimInterval && !hwLiveMode) {
-        console.log('Running on GitHub Pages — Enabling Simulation Fallback');
+    // Auto-enable simulation if on GitHub Pages or Vercel (where local bridge is blocked)
+    if ((window.location.hostname.includes('github.io') || window.location.hostname.includes('vercel.app')) && !window._hwSimInterval && !hwLiveMode) {
+        console.log('Running on Cloud Host — Enabling Simulation Fallback');
         window._hwSimInterval = setInterval(updateHWSensors, 1500);
     }
     
@@ -2602,8 +2602,8 @@ function connectToHardware() {
     
     ws.onclose = () => {
         console.log('Hardware bridge disconnected. Retrying in 3s...');
-        // Only set offline if NOT on GitHub Pages (keep simulation alive there)
-        if (!window.location.hostname.includes('github.io')) {
+        // Only set offline if NOT on GitHub Pages or Vercel (keep simulation alive there)
+        if (!window.location.hostname.includes('github.io') && !window.location.hostname.includes('vercel.app')) {
             document.querySelectorAll('.hw-conn-badge').forEach(b => {
                 b.innerHTML = '<span class="hw-dot" style="background:#FF4757"></span> OFFLINE';
             });
