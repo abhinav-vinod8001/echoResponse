@@ -2407,6 +2407,9 @@ function updateSensorCard(id, value, unit, delta, deltaClass) {
 }
 
 function updateHWSensors() {
+    // Guard: Don't run simulation if hardware is live or if we are explicitly offline
+    if(hwLiveMode) return;
+    
     const s1 = HW_STATE.n1, s2 = HW_STATE.n2;
 
     // --- Node 1: Survivor Detection ---
@@ -2506,6 +2509,9 @@ function updateHWSensors() {
 
 // === REAL HARDWARE CONNECTION ===
 function setNodeOffline(nodeNum) {
+    // Stop simulation when we go offline
+    if(window._hwSimInterval) { clearInterval(window._hwSimInterval); window._hwSimInterval = null; }
+    
     const prefix = nodeNum === 1 ? 'n1' : 'n2';
     const badge = document.querySelectorAll('.hw-conn-badge')[nodeNum - 1];
     if(badge) badge.innerHTML = '<span class="hw-dot" style="background:#FF4757"></span> OFFLINE';
