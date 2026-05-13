@@ -2528,7 +2528,8 @@ function setNodeOffline(nodeNum) {
 }
 
 function connectToHardware() {
-    const ws = new WebSocket('ws://localhost:3001');
+    const wsHost = window.location.hostname || 'localhost';
+    const ws = new WebSocket(`ws://${wsHost}:3001`);
     
     ws.onopen = () => {
         console.log('Connected to hardware bridge');
