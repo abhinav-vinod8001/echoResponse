@@ -132,8 +132,11 @@ bool sendData(String url, String payload) {
         Serial.println("[WARN] WiFi not connected, skipping send");
         return false;
     }
+    
+    WiFiClient client;
     HTTPClient http;
-    http.begin(url);
+    http.begin(client, url); // Fix for ESP32 Core 3.x (requires WiFiClient)
+    
     http.addHeader("Content-Type", "application/json");
     http.setTimeout(2000);
     int code = http.POST(payload);
@@ -162,8 +165,8 @@ void loop() {
     // Green LED: ON when motion detected
     digitalWrite(GREEN_LED_PIN, motion ? HIGH : LOW);
 
-    // Build Node 1 JSON
-    StaticJsonDocument<256> doc1;
+    // Build Node 1 JSON (ArduinoJson v7 syntax)
+    JsonDocument doc1;
     doc1["node"] = "node1";
     doc1["pir"] = motion;
     doc1["distance"] = distance;
@@ -198,8 +201,8 @@ void loop() {
     bool alert = flame;
     digitalWrite(RED_LED_PIN, alert ? HIGH : LOW);
 
-    // Build Node 2 JSON
-    StaticJsonDocument<256> doc2;
+    // Build Node 2 JSON (ArduinoJson v7 syntax)
+    JsonDocument doc2;
     doc2["node"] = "node2";
     doc2["gas"] = gasPPM;
     doc2["temp"] = temp;
